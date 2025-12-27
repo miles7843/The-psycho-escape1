@@ -22,6 +22,8 @@ class Psycho(arcade.Sprite):
         self.animation_speed = 0.20
         self.current_frame = 0
 
+
+
         self.walk_down_textures = []
         self.walk_up_textures = []
         self.walk_right_textures = []
