@@ -1,162 +1,174 @@
-import sys
-from PyQt6.QtWidgets import QApplication, QMainWindow, QFileDialog
-from PyQt6 import uic
+import arcade
 
-ui = """<?xml version="1.0" encoding="UTF-8"?>
-<ui version="4.0">
- <class>MainWindow</class>
- <widget class="QMainWindow" name="MainWindow">
-  <property name="geometry">
-   <rect>
-    <x>0</x>
-    <y>0</y>
-    <width>800</width>
-    <height>600</height>
-   </rect>
-  </property>
-  <property name="windowTitle">
-   <string>Распределитель файлов</string>
-  </property>
-  <widget class="QWidget" name="centralwidget">
-   <layout class="QHBoxLayout" name="horizontalLayout">
-    <item>
-     <widget class="QTextBrowser" name="text_browser"/>
-    </item>
-   </layout>
-  </widget>
-  <widget class="QMenuBar" name="menubar">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>800</width>
-     <height>21</height>
-    </rect>
-   </property>
-   <widget class="QMenu" name="menu">
-    <property name="title">
-     <string>Файл</string>
-    </property>
-    <addaction name="load_filee"/>
-    <addaction name="save_filee"/>
-   </widget>
-   <widget class="QMenu" name="menu_2">
-    <property name="title">
-     <string>Распределить</string>
-    </property>
-    <addaction name="TXT"/>
-    <addaction name="CSV"/>
-    <addaction name="PNG"/>
-    <addaction name="PY"/>
-    <addaction name="action"/>
-   </widget>
-   <addaction name="menu"/>
-   <addaction name="menu_2"/>
-  </widget>
-  <widget class="QStatusBar" name="statusbar"/>
-  <action name="load_filee">
-   <property name="text">
-    <string>Открыть</string>
-   </property>
-  </action>
-  <action name="save_filee">
-   <property name="text">
-    <string>Сохранить</string>
-   </property>
-  </action>
-  <action name="TXT">
-   <property name="text">
-    <string>TXT</string>
-   </property>
-  </action>
-  <action name="CSV">
-   <property name="text">
-    <string>CSV</string>
-   </property>
-  </action>
-  <action name="PNG">
-   <property name="text">
-    <string>PNG</string>
-   </property>
-  </action>
-  <action name="PY">
-   <property name="text">
-    <string>PY</string>
-   </property>
-  </action>
-  <action name="action">
-   <property name="text">
-    <string>Другие</string>
-   </property>
-  </action>
- </widget>
- <resources/>
- <connections/>
-</ui>
-"""
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 600
+SCREEN_TITLE = "The psycho escape"
 
 
-class Distributor(QMainWindow):
+class Psycho(arcade.Sprite):
     def __init__(self):
-        super().__init__()
-        f = io.StringIO(ui)
-        uic.loadUi(f, self)
+        super().__init__("C:\\Users\\Грига\\PycharmProjects\\Arcade\\images\\перс1-removebg-preview.png", 0.5)
 
-        self.files = []
-        self.load_filee.triggered.connect(self.load_file)
-        self.save_filee.triggered.connect(self.save_file)
-        self.TXT.triggered.connect(lambda: self.spread(".txt"))
-        self.CSV.triggered.connect(lambda: self.spread(".csv"))
-        self.PNG.triggered.connect(lambda: self.spread(".png"))
-        self.PY.triggered.connect(lambda: self.spread(".py"))
-        self.action.triggered.connect(lambda: self.spread(""))
+        self.center_x = SCREEN_WIDTH // 2
+        self.center_y = SCREEN_HEIGHT // 2
 
-    def load_file(self):
-        name_file, _ = QFileDialog.getOpenFileName(self, "Выбрать файл")
-        if name_file:
-            try:
-                with open(name_file, "r", encoding="utf-8") as f:
-                    self.files = [line.strip() for line in f.readlines() if line.strip()]
-                self.text_browser.setText("<br>".join(self.files))
-            except Exception as e:
-                self.text_browser.setText(f"Ошибка при загрузке файла: {str(e)}")
+        self.change_x = 0
+        self.change_y = 0
+        self.normal_speed = 250
+        self.shift_speed = 350
+        self.current_speed = self.normal_speed
 
-    def save_file(self):
-        name_file, _ = QFileDialog.getSaveFileName(self, "Сохранить файл")
-        if name_file:
-            try:
-                text = self.text_browser.toPlainText()
-                with open(name_file, "w", encoding="utf-8") as f:
-                    f.write(text)
-            except Exception as e:
-                self.text_browser.setText(f"Ошибка при сохранении файла: {str(e)}")
+        self.animation_timer = 0
+        self.animation_speed = 0.20
+        self.current_frame = 0
 
-    def spread(self, extension):
-        if not hasattr(self, 'files') or not self.files:
-            return
+        self.walk_down_textures = []
+        self.walk_up_textures = []
+        self.walk_right_textures = []
+        self.walk_left_textures = []
 
-        if extension == "":
-            common_extensions = ['.txt', '.csv', '.png', '.py']
-            filtered_files = [
-                file for file in self.files
-                if not any(file.lower().endswith(ext) for ext in common_extensions)
-            ]
+        for i in [1, 2]:
+            texture = arcade.load_texture(
+                f"C:\\Users\\Грига\\PycharmProjects\\Arcade\\images\\перс{i}-removebg-preview.png")
+            self.walk_down_textures.append(texture)
+
+        for i in [3, 4]:
+            texture = arcade.load_texture(
+                f"C:\\Users\\Грига\\PycharmProjects\\Arcade\\images\\перс{i}-removebg-preview.png")
+            self.walk_up_textures.append(texture)
+
+        for i in [5, 6]:
+            texture = arcade.load_texture(
+                f"C:\\Users\\Грига\\PycharmProjects\\Arcade\\images\\перс{i}-removebg-preview.png")
+            self.walk_right_textures.append(texture)
+
+        for i in [7, 8]:
+            texture = arcade.load_texture(
+                f"C:\\Users\\Грига\\PycharmProjects\\Arcade\\images\\перс{i}-removebg-preview.png")
+            self.walk_left_textures.append(texture)
+
+        self.texture = self.walk_down_textures[0]
+
+        self.facing_direction = "down"
+
+    def update(self, delta_time):
+        self.center_x += self.change_x * delta_time
+        self.center_y += self.change_y * delta_time
+
+        if self.left < 0:
+            self.left = 0
+        if self.right > SCREEN_WIDTH:
+            self.right = SCREEN_WIDTH
+        if self.bottom < 0:
+            self.bottom = 0
+        if self.top > SCREEN_HEIGHT:
+            self.top = SCREEN_HEIGHT
+
+        if self.change_x != 0 or self.change_y != 0:
+            self.animation_timer += delta_time
+
+            if abs(self.change_y) > abs(self.change_x):
+                if self.change_y > 0:
+                    self.facing_direction = "up"
+                    current_textures = self.walk_up_textures
+                else:
+                    self.facing_direction = "down"
+                    current_textures = self.walk_down_textures
+            else:
+                if self.change_x > 0:
+                    self.facing_direction = "right"
+                    current_textures = self.walk_right_textures
+                else:
+                    self.facing_direction = "left"
+                    current_textures = self.walk_left_textures
+
+            if self.animation_timer >= self.animation_speed:
+                self.animation_timer = 0
+                self.current_frame = (self.current_frame + 1) % 2
+                self.texture = current_textures[self.current_frame]
         else:
-            filtered_files = [
-                file for file in self.files
-                if file.lower().endswith(extension.lower())
-            ]
+            self.current_frame = 0
+            if self.facing_direction == "up":
+                self.texture = self.walk_up_textures[0]
+            elif self.facing_direction == "down":
+                self.texture = self.walk_down_textures[0]
+            elif self.facing_direction == "right":
+                self.texture = self.walk_right_textures[0]
+            elif self.facing_direction == "left":
+                self.texture = self.walk_left_textures[0]
 
-        filtered_files.sort()
 
-        if filtered_files:
-            self.text_browser.setText("<br>".join(filtered_files))
+class Room(arcade.Sprite):
+    def __init__(self):
+        super().__init__("C:\\Users\Грига\PycharmProjects\Arcade\images\пол(палата).png", 0.6, SCREEN_WIDTH // 2,
+                         SCREEN_HEIGHT // 2)
+
+class Stool(arcade.Sprite):
+    def __init__(self):
+        super().__init__("C:\\Users\Грига\PycharmProjects\Arcade\images\стена(палата).png", 0.6, 720, 300)
+
+
+class The_psycho_escape(arcade.Window):
+    def __init__(self, width, height, title):
+        super().__init__(width, height, title)
+
+    def setup(self):
+        self.psycho = Psycho()
+        self.psycho_list = arcade.SpriteList()
+        self.psycho_list.append(self.psycho)
+
+        self.stool = Stool()
+        self.stool_list = arcade.SpriteList()
+        self.stool_list.append(self.stool)
+
+        self.room = Room()
+        self.room_list = arcade.SpriteList()
+        self.room_list.append(self.room)
+
+    def on_draw(self):
+        self.clear()
+
+        self.room_list.draw()
+        self.stool_list.draw()
+        self.psycho_list.draw()
+
+    def on_update(self, delta_time):
+        self.psycho.update(delta_time)
+        is_collision = arcade.check_for_collision(self.psycho, self.stool)
+        if is_collision:
+            self.psycho.kill()
+
+    def on_key_press(self, key, modifiers):
+        if modifiers & arcade.key.MOD_SHIFT:
+            self.psycho.current_speed = self.psycho.shift_speed
         else:
-            self.text_browser.setText("")
+            self.psycho.current_speed = self.psycho.normal_speed
+
+        if key == arcade.key.UP or key == arcade.key.W:
+            self.psycho.change_y = self.psycho.current_speed
+        elif key == arcade.key.DOWN or key == arcade.key.S:
+            self.psycho.change_y = -self.psycho.current_speed
+
+        if key == arcade.key.LEFT or key == arcade.key.A:
+            self.psycho.change_x = -self.psycho.current_speed
+        elif key == arcade.key.RIGHT or key == arcade.key.D:
+            self.psycho.change_x = self.psycho.current_speed
+
+    def on_key_release(self, key, modifiers):
+        if key in (arcade.key.UP, arcade.key.DOWN, arcade.key.W, arcade.key.S):
+            self.psycho.change_y = 0
+        elif key in (arcade.key.LEFT, arcade.key.RIGHT, arcade.key.A, arcade.key.D):
+            self.psycho.change_x = 0
+
+        if not (modifiers & arcade.key.MOD_SHIFT):
+            self.psycho.current_speed = self.psycho.normal_speed
+
+
+def main():
+    game = The_psycho_escape(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_TITLE)
+    game.setup()
+    arcade.run()
 
 
 if __name__ == "__main__":
-    app = QApplication(sys.argv)
-    window = Distributor()
-    window.show()
-    sys.exit(app.exec())
+    main()
